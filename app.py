@@ -7,6 +7,9 @@ from datetime import datetime
 import uuid
 import json
 from werkzeug.utils import secure_filename
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = 'Shri Shri Shri 1008 Saurabh Prashad Ganguli Ji Maharaj' # create the session id
@@ -21,11 +24,8 @@ db = SQL(f'sqlite:///{db_path}')  # database add command
 # add hogi 
 
 # Genai API Key Configuretion
-# client = genai.Client(api_key=os.environ.get("AQ.Ab8RN6Icj1Fg_MAWdE7Zv18un_u1Rhapp-_ZMz2cVbGfofUnVA"))
-# client = genai.Client(api_key=os.environ.get("AQ.Ab8RN6K5ETs2u5kUlHsV0WRAr-RAgDBwGPbBcoEKds5gI0lHpw"))
-# Line 25 ki jagah ye likhein:
-# client = genai.Client(api_key="AQ.Ab8RN6K5ETs2#u5kUlHsV0WRAr-RAgDBwGPbBcoEKds5gI0lHpw")
-client = genai.Client(api_key=os.environ.get("AQ.Ab8RN6IJnIX5xueO6ckdoPYPfX2I5MbNyen8liNtD2RJ3zxzsg"))
+api_key = os.environ.get("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key)
 
 @app.route('/')
 def index():
@@ -759,7 +759,7 @@ def fetch_process_data_from_ai(process_name):
     try:
         # Naye google-genai SDK ka correct syntax
         response = client.models.generate_content(
-            model='gemini-2.5-flash', # Aap gemini-2.0-flash ya gemini-1.5-flash bhi use kar sakte hain
+            model='gemini-3.6-flash', # Aap gemini-2.0-flash ya gemini-1.5-flash bhi use kar sakte hain
             contents=prompt
         )
 

@@ -38,7 +38,6 @@ tests/          pytest suite                config.py     env-based settings
 ```
 
 ## Privacy notes
-- Uploaded files live in `uploads/<user_id>/` (not in `static/`), and are only served to their owner.
 - The AI review sends the file to Google Gemini **only when the user clicks "Run AI check"**.
 - Never commit `.env`, `uploads/` or the database (already in `.gitignore`).
 

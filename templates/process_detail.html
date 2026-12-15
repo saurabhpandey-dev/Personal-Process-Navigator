@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+{% block title %}{{ process.name }} - Personal Process Navigator{% endblock %}
+{% block content %}
+<section class="process-detail-section"><div class="container">
+    <a href="{{ url_for('processes') }}" class="text-link text-muted">&larr; All processes</a>
+    <div class="detail-header-wrapper">
+        <div>
+            <span class="badge-pill">{{ process.category }}</span>
+            {% if process.source == 'ai' %}<span class="tag-ai">AI draft: verify on the official site</span>{% endif %}
+            <h1>{{ process.name }}</h1>
+            <p>{{ process.description }}</p>
+        </div>
+        {% if up %}
+        <div class="card progress-card">
+            <strong>{{ up['progress'] }}% complete</strong>
+            <div class="progress-track mt-3"><div class="progress-fill" style="width: {{ up['progress'] }}%"></div></div>
+            <small class="text-muted">{{ up['status'] }}</small>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if not up %}
+    <div class="card start-banner">
+        <div><h3>Ready to begin?</h3><p class="text-muted">Start this process to track your steps and see it on your dashboard.</p></div>
+        {% if g.user %}
+        <form method="post" action="{{ url_for('process_start', process_id=process.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-primary" type="submit">Start process</button>
+        </form>
+        {% else %}
+        <a class="btn btn-primary" href="{{ url_for('login', next=request.path) }}">Log in to start</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="detail-content-grid mt-4">
+        <div class="space-y">
+            <div class="card" id="checklist-section">
+                <h3>&#128194; Required documents</h3>
+                {% if g.user %}
+                <p class="text-muted text-sm">{{ uploaded }} of {{ reqs|length }} in your vault
+                    {% if missing_required %}&middot; <span class="text-warning">{{ missing_required }} required still missing</span>{% else %}&middot; <span class="text-success">all required documents ready</span>{% endif %}</p>
+                {% else %}
+                <p class="text-muted text-sm"><a class="text-link" href="{{ url_for('login', next=request.path) }}">Log in</a> to upload documents and see what you already have.</p>
+                {% endif %}
+                <ul class="checklist-items">
+                {% for r in reqs %}
+                    {% set item = vault.get(r.document_name) %}
+                    <li class="checklist-row">
+                        <div class="checklist-top">
+                            <div>
+                                <strong>{{ r.document_name }}</strong>
+                                <span class="req-tag {{ 'req' if r.is_required else 'opt' }}">{{ 'Required' if r.is_required else 'Optional' }}</span>
+                                <p class="text-muted text-sm">{{ r.description }}</p>
+                            </div>
+                            {% if g.user %}
+                                {% if item %}
+                                    {% set st = item.check.status if item.check else 'Pending' %}
+                                    <a href="{{ url_for('vault_document', doc_id=item.doc.id) }}" class="status-pill st-{{ st|replace(' ','-')|lower }}">{{ st }}</a>
+                                {% else %}
+                                    <span class="status-pill st-missing">Not uploaded</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        {% if g.user %}
+                        <form class="ajax-upload-form" action="{{ url_for('vault_upload') }}" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="document_type" value="{{ r.document_name }}">
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" class="form-control" required>
+                            <button class="btn btn-outline btn-sm" type="submit">{{ 'Replace' if item else 'Upload' }}</button>
+                            <span class="upload-status text-sm"></span>
+                        </form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>&#128200; Step-by-step timeline</h3>
+                <div class="timeline-container mt-4">
+                {% for s in steps %}
+                    {% set t = tracking.get(s.step_number) %}
+                    {% set done = t and t.status == 'Completed' %}
+                    <div class="timeline-step {{ 'completed' if done else ('current' if current_step == s.step_number) }}" id="step-{{ s.step_number }}">
+                        <span class="timeline-marker">{{ '&#10003;'|safe if done else '%02d'|format(s.step_number) }}</span>
+                        <div class="timeline-info">
+                            <strong>{{ s.step_name }}</strong>
+                            <p>{{ s.description }}</p>
+                            {% if up %}
+                            <form method="post" action="{{ url_for('toggle_step', up_id=up['id'], step=s.step_number) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button class="btn btn-sm {{ 'btn-text' if done else 'btn-outline' }}" type="submit">{{ 'Undo' if done else 'Mark as done' }}</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y">
+            <div class="card alert-highlight-card">
+                <h3>&#9432; Before you start</h3>
+                <ul class="notes-list">
+                    <li>Names, dates and addresses must match across all documents.</li>
+                    <li>Scan in good light: every corner visible, text readable.</li>
+                    <li>Fees and forms change. Confirm on the official portal.</li>
+                </ul>
+            </div>
+
+            {% if g.user and ai_enabled %}
+            <div class="card" id="askCard" data-url="{{ url_for('ask', process_id=process.id) }}">
+                <h3>&#129302; Ask about this process</h3>
+                <p class="text-muted text-sm">Stuck on a step or a document? Ask in English or Hinglish.</p>
+                <div id="askLog" class="ask-log"></div>
+                <form id="askForm" class="ask-form">
+                    <input class="form-control" id="askInput" maxlength="600" placeholder="e.g. Address proof mein kya chalega?" required>
+                    <button class="btn btn-primary btn-sm" type="submit">Ask</button>
+                </form>
+                <small class="text-muted">AI can be wrong. Do not paste ID numbers here.</small>
+            </div>
+            {% endif %}
+
+            {% if up %}
+            <div class="card">
+                <h3>Manage</h3>
+                <a href="{{ url_for('vault') }}" class="btn btn-outline btn-full">Open my vault</a>
+                <form method="post" action="{{ url_for('process_remove', process_id=process.id) }}" class="mt-3" data-confirm="Remove this process and its progress?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-text btn-full text-danger" type="submit">Remove from my dashboard</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div></section>
+{% endblock %}

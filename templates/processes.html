@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block title %}Processes - Personal Process Navigator{% endblock %}
+{% block content %}
+<section class="processes-page-section"><div class="container">
+    <div class="section-header"><h2>Choose your process</h2><p>Select a process to see required documents and steps.</p></div>
+    <div class="process-filter-bar">
+        <form method="get" class="search-input-wrapper">
+            {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+            <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search processes (e.g. passport, GST)...">
+        </form>
+        <div class="filter-pills">
+            <a class="filter-btn {{ 'active' if not category }}" href="{{ url_for('processes', q=q) }}">All</a>
+            {% for c in categories %}<a class="filter-btn {{ 'active' if c == category }}" href="{{ url_for('processes', q=q, category=c) }}">{{ c }}</a>{% endfor %}
+        </div>
+    </div>
+
+    <div class="process-grid mt-4">
+        {% for p in processes %}
+        <div class="process-card">
+            <div class="process-icon bg-blue-soft">{{ icon(p.category) }}</div>
+            <h3>{{ p.name }} {% if p.source == 'ai' %}<span class="tag-ai">AI draft</span>{% endif %}</h3>
+            <p>{{ p.description }}</p>
+            <div class="process-meta-info"><span class="doc-count">&#128194; {{ p.doc_count }} documents</span><span class="step-count">&#8985; {{ p.step_count }} steps</span></div>
+            <a href="{{ url_for('process_detail', process_id=p.id) }}" class="btn btn-outline btn-full mt-3">View process</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if not processes %}
+    <div class="card text-center empty-card">
+        <h3>No process found{% if q %} for "{{ q }}"{% endif %}</h3>
+        {% if q and g.user and ai_enabled %}
+            <p class="text-muted">Want an AI-drafted guide? AI drafts can contain mistakes, so verify them on the official website.</p>
+            <form method="post" action="{{ url_for('generate_process') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="process_name" value="{{ q }}">
+                <button class="btn btn-primary" type="submit" data-loading="Generating guide...">Generate guide for "{{ q }}"</button>
+            </form>
+        {% elif q and not g.user %}
+            <p class="text-muted"><a class="text-link" href="{{ url_for('login', next=request.full_path) }}">Log in</a> to generate a guide with AI.</p>
+        {% else %}
+            <p class="text-muted">Try a different search or clear the filter.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div></section>
+{% endblock %}

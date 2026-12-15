@@ -1,0 +1,36 @@
+{% extends "layout.html" %}
+{% block title %}Document Vault - Personal Process Navigator{% endblock %}
+{% block content %}
+<section class="container dash-page">
+    <div class="section-header"><span class="badge-pill">Private vault</span><h2>Your documents</h2>
+        <p>Upload once, reuse in every process. Only you can open these files.</p></div>
+
+    <div class="card">
+        <h3>Add a document</h3>
+        <form class="vault-add" method="post" action="{{ url_for('vault_upload') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <select name="document_type" class="form-control" required>
+                <option value="">Document type...</option>
+                {% for t in known_types %}<option>{{ t }}</option>{% endfor %}
+            </select>
+            <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" class="form-control" required>
+            <button class="btn btn-primary" type="submit">Upload</button>
+        </form>
+        <small class="text-muted">PDF, JPG or PNG, up to 10 MB. Uploading again replaces the old file.</small>
+    </div>
+
+    <div class="vault-grid mt-4">
+    {% for it in items %}
+        {% set st = it.check.status if it.check else 'Pending' %}
+        <a class="card vault-item" href="{{ url_for('vault_document', doc_id=it.doc.id) }}">
+            <span class="status-pill st-{{ st|replace(' ','-')|lower }}">{{ st }}</span>
+            <h4>{{ it.doc.document_type }}</h4>
+            <p class="text-muted text-sm">{{ it.doc.original_name }}</p>
+            <small class="text-muted">{{ (it.doc.size_bytes / 1024)|round|int }} KB &middot; {{ it.doc.uploaded_at|pretty_date }}</small>
+        </a>
+    {% else %}
+        <div class="card text-center"><p class="text-muted">Your vault is empty. Upload your first document above, or from any process page.</p></div>
+    {% endfor %}
+    </div>
+</section>
+{% endblock %}

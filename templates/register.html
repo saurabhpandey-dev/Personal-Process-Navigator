@@ -11,25 +11,26 @@
                     <p>Start your streamlined application and verification journey today.</p>
                 </div>
                 
-                <form method="POST" action="/create_user" class="auth-form">
+                <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <div class="form-group">
                         <label for="fullname">Full Name</label>
-                        <input type="text" id="fullname" name="name" class="form-control" placeholder="Enter your full name" required>
+                        <input type="text" id="fullname" name="name" value="{{ form.get('name', '') }}" class="form-control" placeholder="Enter your full name" required>
                     </div>
 
                     <div class="form-group">
                         <label for="email">Email Address</label>
-                        <input type="email" id="email" name="email" class="form-control" placeholder="Enter your email address" required>
+                        <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" class="form-control" placeholder="Enter your email address" required>
                     </div>
 
                     <div class="form-group">
                         <label for="phone">Phone Number</label>
-                        <input type="tel" id="phone" name="phone" class="form-control" placeholder="Enter your phone number" required>
+                        <input type="tel" id="phone" name="phone" value="{{ form.get('phone', '') }}" class="form-control" placeholder="Enter your phone number" required>
                     </div>
 
                     <div class="form-group">
                         <label for="password">Password</label>
-                        <input type="password" id="password" name="password" class="form-control" placeholder="Create a strong password" required>
+                        <input type="password" id="password" name="password" class="form-control" placeholder="At least 8 characters" minlength="8" required>
                     </div>
 
                     <div class="form-group">
@@ -39,11 +40,11 @@
 
                     <div class="form-group">
                         <label class="checkbox-label">
-                            <input type="checkbox" name="terms" required> I agree to the <a href="#" class="text-link">Terms of Service</a> and <a href="#" class="text-link">Privacy Policy</a>
+                            <input type="checkbox" name="terms" required> I agree to the Terms of Service and Privacy Policy
                         </label>
                     </div>
 
-                    <h6>{{error}}</h6>
+                    {% if error %}<div class="flash flash-danger">{{ error }}</div>{% endif %}
                     <button type="submit" class="btn btn-primary btn-full mt-3">Create Account</button>
                 </form>
 

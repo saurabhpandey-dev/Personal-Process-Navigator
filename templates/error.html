@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="container text-center error-page">
+    <h1 class="error-code">{{ code }}</h1>
+    <h2>{{ title }}</h2>
+    <p class="text-muted">{{ message }}</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary mt-4">Back to home</a>
+</section>
+{% endblock %}
